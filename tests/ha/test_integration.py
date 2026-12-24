@@ -209,6 +209,8 @@ async def test_identifiant_refuse_demande_reauthentification(hass, aioclient_moc
     assert resultat["type"] is FlowResultType.ABORT
     assert resultat["reason"] == "reauth_successful"
     assert entree.data[CONF_PASSWORD] == "nouveau"
+    await hass.async_block_till_done()
+    assert entree.state is ConfigEntryState.LOADED
 
 
 async def test_options(hass, aioclient_mock):
@@ -556,6 +558,8 @@ async def test_reconfigurer_avec_nouveau_mot_de_passe(hass, aioclient_mock):
     autre_adresse(aioclient_mock)
     await _reconfigurer(hass, entree, {CONF_HOST: HOTE, CONF_USERNAME: "zone", CONF_PASSWORD: "nouveau"})
     assert entree.data == {CONF_HOST: HOTE, CONF_USERNAME: "zone", CONF_PASSWORD: "nouveau"}
+    await hass.async_block_till_done()
+    assert entree.state is ConfigEntryState.LOADED
 
 
 async def test_reconfigurer_vers_une_carte_muette(hass, aioclient_mock):
