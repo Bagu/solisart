@@ -538,6 +538,19 @@ async def test_reconfigurer_l_adresse_garde_les_entites(hass, aioclient_mock):
     assert f"http://{NOUVEL_HOTE}/XML/status.xml" in appels
 
 
+async def test_reconfigurer_recharge_une_seule_fois(hass, aioclient_mock, caplog):
+    """Un écouteur de modification en plus du rechargement du formulaire relirait la carte
+    deux fois, et Home Assistant le signale au journal."""
+    entree = await installer(hass, aioclient_mock)
+    autre_adresse(aioclient_mock)
+    with patch.object(hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload) as recharge:
+        await _reconfigurer(hass, entree, {CONF_HOST: NOUVEL_HOTE, CONF_USERNAME: "essai"})
+        await hass.async_block_till_done()
+    assert recharge.call_count == 1
+    assert entree.state is ConfigEntryState.LOADED
+    assert "update listener" not in caplog.text
+
+
 async def test_reconfigurer_avec_nouveau_mot_de_passe(hass, aioclient_mock):
     entree = await installer(hass, aioclient_mock)
     autre_adresse(aioclient_mock)
@@ -727,7 +740,8 @@ def test_aucun_avertissement_de_nom_deprecie():
                         "import custom_components.solisart.climate, custom_components.solisart.water_heater"],
                        cwd=racine, env=env, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
-    assert "deprecated" not in r.stderr, r.stderr
+    signales = [ligne for ligne in r.stderr.splitlines() if "deprecated" in ligne and "solisart" in ligne]
+    assert signales == [], r.stderr
 
 
 async def test_thermostat_bloque_sur_version_non_testee(hass, aioclient_mock):

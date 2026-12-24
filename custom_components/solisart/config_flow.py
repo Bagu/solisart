@@ -6,7 +6,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntryState, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigEntryState, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -133,14 +133,15 @@ class SolisartConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry) -> OptionsFlow:
+    def async_get_options_flow(config_entry) -> SolisartOptionsFlow:
         return SolisartOptionsFlow()
 
 
-class SolisartOptionsFlow(OptionsFlow):
+class SolisartOptionsFlow(OptionsFlowWithReload):
     """Rythme de lecture des deux pages, autorisation d'écrire sur une version de la
     carte non testée (désactivée par défaut), et sonde de température de chaque zone
-    présente pour les entités climate et water_heater (aucune par défaut)."""
+    présente pour les entités climate et water_heater (aucune par défaut). Home Assistant
+    recharge l'entrée quand une option change."""
 
     _sondes_proposees = False
 

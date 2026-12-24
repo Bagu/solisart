@@ -39,7 +39,7 @@ jobs:
       matrix:
         # Empty: the version pinned by the harness. The newer one runs the same tests on
         # the native_* temperature names until a harness for it is published.
-        homeassistant: ["", "2026.11.1"]
+        homeassistant: ["", "2026.11.1", "2026.12.3"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

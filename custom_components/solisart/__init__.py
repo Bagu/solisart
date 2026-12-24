@@ -80,7 +80,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: SolisartConfigEntry) -> 
     coordinator = SolisartCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
-    entry.async_on_unload(entry.add_update_listener(_options_modifiees))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -102,8 +101,3 @@ async def async_migrate_entry(hass: HomeAssistant, entry: SolisartConfigEntry) -
 async def async_remove_entry(hass: HomeAssistant, entry: SolisartConfigEntry) -> None:
     """Retire de Réparations le problème de version laissé par l'entrée supprimée."""
     ir.async_delete_issue(hass, DOMAIN, identifiant_probleme(entry.entry_id))
-
-
-async def _options_modifiees(hass: HomeAssistant, entry: SolisartConfigEntry) -> None:
-    """Recharge l'entrée pour appliquer un nouveau rythme de lecture."""
-    await hass.config_entries.async_reload(entry.entry_id)

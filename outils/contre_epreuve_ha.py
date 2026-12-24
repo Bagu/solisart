@@ -71,6 +71,8 @@ SABOTAGES = [
     ("option d'écriture ignorée", "coordinator.py", "entree.options.get(CONF_ECRITURE_VERSION_NON_TESTEE, False)", "False"),
     ("problème laissé après suppression", "__init__.py", "    ir.async_delete_issue(hass, DOMAIN, identifiant_probleme(entry.entry_id))\n", "    pass\n"),
     ("option activée par défaut", "config_flow.py", "default=options.get(CONF_ECRITURE_VERSION_NON_TESTEE, False)", "default=options.get(CONF_ECRITURE_VERSION_NON_TESTEE, True)"),
+    ("options appliquées sans rechargement", "config_flow.py", "class SolisartOptionsFlow(OptionsFlowWithReload):", "class SolisartOptionsFlow(OptionsFlowWithReload):\n    automatic_reload = False\n"),
+    ("rechargement en double", "__init__.py", "    entry.runtime_data = coordinator\n", "    entry.runtime_data = coordinator\n    entry.async_on_unload(entry.add_update_listener(lambda h, e: h.config_entries.async_reload(e.entry_id)))\n"),
     ("version éprouvée oubliée", "const.py", '    ("SRB_32MX_vD.50-5", "WEB_vA.98"),\n', '    ("SRB_32MX_vD.50-5", "WEB_vA.97"),\n'),
 ]
 
