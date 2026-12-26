@@ -1,6 +1,7 @@
 """Ajout de la carte depuis l'interface de Home Assistant."""
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from typing import Any
 
@@ -13,7 +14,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
 from .analyse import PageInattendue
-from .api import AuthentificationRefusee, CarteInjoignable, SolisartClient, adresse_de_base
+from .api import AuthentificationRefusee, CarteInjoignable, ReponseEnErreur, SolisartClient, adresse_de_base
 from .const import (
     CONF_ECRITURE_VERSION_NON_TESTEE,
     CONF_INTERVALLE_ETAT,
@@ -28,6 +29,8 @@ from .const import (
     cle_sonde,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 SCHEMA_IDENTIFIANT = {
     vol.Required(CONF_USERNAME): str,
     vol.Required(CONF_PASSWORD): str,
@@ -35,16 +38,22 @@ SCHEMA_IDENTIFIANT = {
 
 
 async def essayer(hass: HomeAssistant, hote: str, utilisateur: str, mot_de_passe: str) -> str | None:
-    """Lit les deux pages de la carte. Rend la clé d'erreur à afficher, ou None."""
+    """Lit les deux pages de la carte. Rend la clé d'erreur à afficher, ou None.
+    La cause exacte d'un échec de lecture va au journal."""
     client = SolisartClient(async_get_clientsession(hass), hote, utilisateur, mot_de_passe)
     try:
         await client.lire_etat()
         await client.lire_reglages()
     except AuthentificationRefusee:
         return "invalid_auth"
-    except CarteInjoignable:
+    except ReponseEnErreur as err:
+        _LOGGER.warning("La carte répond par une erreur : %s", err)
+        return "http_error"
+    except CarteInjoignable as err:
+        _LOGGER.warning("La carte ne répond pas : %s", err)
         return "cannot_connect"
-    except PageInattendue:
+    except PageInattendue as err:
+        _LOGGER.warning("Page de la carte non reconnue : %s", err)
         return "not_solisart"
     return None
 

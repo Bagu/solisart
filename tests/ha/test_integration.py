@@ -124,17 +124,28 @@ async def _erreur_du_formulaire(hass, aioclient_mock, **carte_kw):
     return resultat["errors"]["base"]
 
 
-async def test_ajout_carte_injoignable(hass, aioclient_mock):
-    assert await _erreur_du_formulaire(hass, aioclient_mock, exc=aiohttp.ClientError()) == "cannot_connect"
+async def test_ajout_carte_injoignable(hass, aioclient_mock, caplog):
+    assert await _erreur_du_formulaire(hass, aioclient_mock, exc=aiohttp.ClientError("câble débranché")) == "cannot_connect"
+    assert "/XML/status.xml : ClientError câble débranché" in caplog.text
+
+
+@pytest.mark.parametrize(("pages", "detail"), [
+    ({"status": 404}, "/XML/status.xml : HTTP 404"),
+    ({"param": 500}, "/param.htm : HTTP 500"),
+])
+async def test_ajout_page_en_erreur(hass, aioclient_mock, caplog, pages, detail):
+    assert await _erreur_du_formulaire(hass, aioclient_mock, **pages) == "http_error"
+    assert detail in caplog.text
 
 
 async def test_ajout_identifiant_refuse(hass, aioclient_mock):
     assert await _erreur_du_formulaire(hass, aioclient_mock, param=401) == "invalid_auth"
 
 
-async def test_ajout_autre_appareil(hass, aioclient_mock):
+async def test_ajout_autre_appareil(hass, aioclient_mock, caplog):
     corps = b"<html><body>Autre appareil</body></html>"
     assert await _erreur_du_formulaire(hass, aioclient_mock, param_corps=corps) == "not_solisart"
+    assert "absent de param.htm" in caplog.text
 
 
 async def test_ajout_en_double(hass, aioclient_mock):

@@ -37,6 +37,7 @@
     },
     "error": {
       "cannot_connect": "The controller does not answer at this address.",
+      "http_error": "The controller answers, but returns an error instead of one of its pages. The Home Assistant log gives the page and the error.",
       "invalid_auth": "The controller rejects this username or password.",
       "not_solisart": "This address does not serve the pages of a SolisArt controller."
     },

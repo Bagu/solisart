@@ -214,8 +214,25 @@ class ClientFaceALaCarte(unittest.TestCase):
 
     def test_erreur_http(self):
         FausseCarte.reponses = {"/XML/status.xml": (500, b"")}
-        with self.assertRaises(self.api.CarteInjoignable):
+        with self.assertRaises(self.api.ReponseEnErreur) as err:
             self.appeler("lire_etat")
+        self.assertEqual(str(err.exception), "/XML/status.xml : HTTP 500")
+
+    def test_reponse_mal_formee_sans_fuite_du_mot_de_passe(self):
+        def repondre(ecoute):
+            connexion, _ = ecoute.accept()
+            with connexion:
+                connexion.recv(65536)
+                connexion.sendall(b"ceci n'est pas du HTTP\r\n\r\n")
+
+        for methode, arguments in (("lire_reglages", ()), ("_envoyer", (b"x=1",))):
+            with self.subTest(methode=methode), socket.create_server(("127.0.0.1", 0)) as ecoute:
+                threading.Thread(target=repondre, args=(ecoute,), daemon=True).start()
+                with self.assertRaises(self.api.ReponseEnErreur) as err:
+                    self.appeler(methode, *arguments, hote=f"127.0.0.1:{ecoute.getsockname()[1]}")
+                self.assertIn("/param.htm", str(err.exception))
+                self.assertNotIn(ATTENDU.split()[1], str(err.exception))
+                self.assertNotIn("Authorization", str(err.exception))
 
     def test_page_qui_n_est_pas_celle_de_la_carte(self):
         FausseCarte.reponses = {"/param.htm": (200, b"<html><body>Connexion</body></html>")}
@@ -226,8 +243,9 @@ class ClientFaceALaCarte(unittest.TestCase):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             libre = s.getsockname()[1]
-        with self.assertRaises(self.api.CarteInjoignable):
+        with self.assertRaises(self.api.CarteInjoignable) as err:
             self.appeler("lire_etat", hote=f"127.0.0.1:{libre}")
+        self.assertNotIsInstance(err.exception, self.api.ReponseEnErreur)
 
     def test_entete_basic_accentue(self):
         entete = self.api.entete_basic("zone", "été")

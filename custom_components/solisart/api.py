@@ -36,6 +36,10 @@ class CarteInjoignable(Exception):
     """La carte ne répond pas ou répond par une erreur HTTP."""
 
 
+class ReponseEnErreur(CarteInjoignable):
+    """La carte répond, mais par un code HTTP d'erreur ou une réponse mal formée."""
+
+
 class AuthentificationRefusee(Exception):
     """La carte refuse l'identifiant ou le mot de passe."""
 
@@ -70,11 +74,19 @@ def entete_basic(utilisateur: str, mot_de_passe: str) -> str:
 
 
 def _controler(reponse: aiohttp.ClientResponse, chemin: str, acceptes: tuple[int, ...]) -> None:
-    """Lève AuthentificationRefusee sur un 401, CarteInjoignable sur tout code non accepté."""
+    """Lève AuthentificationRefusee sur un 401, ReponseEnErreur sur tout code non accepté."""
     if reponse.status == 401:
         raise AuthentificationRefusee
     if reponse.status not in acceptes:
-        raise CarteInjoignable(f"{chemin} : HTTP {reponse.status}")
+        raise ReponseEnErreur(f"{chemin} : HTTP {reponse.status}")
+
+
+def _panne(requete: str, err: Exception) -> CarteInjoignable:
+    """Exception à lever pour une erreur d'aiohttp pendant `requete`. Le détail vient de
+    str(err) : repr(err) d'une ClientResponseError contient l'en-tête Authorization."""
+    classe = (ReponseEnErreur if isinstance(err, (aiohttp.ClientResponseError, aiohttp.ClientPayloadError))
+              else CarteInjoignable)
+    return classe(f"{requete} : {type(err).__name__} {err}".rstrip())
 
 
 class SolisartClient:
@@ -97,7 +109,7 @@ class SolisartClient:
                 _controler(reponse, chemin, (200,))
                 return await reponse.read()
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
-            raise CarteInjoignable(f"{chemin} : {err!r}") from err
+            raise _panne(chemin, err) from err
 
     async def _lire_page_reglages(self) -> str:
         return (await self._lire(PAGE_REGLAGES, self._entetes)).decode(ENCODAGE)
@@ -117,7 +129,7 @@ class SolisartClient:
                 _controler(reponse, PAGE_REGLAGES, (200, 302, 303))
                 await reponse.read()
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
-            raise CarteInjoignable(f"POST {PAGE_REGLAGES} : {err!r}") from err
+            raise _panne(f"POST {PAGE_REGLAGES}", err) from err
 
     async def _page_controlee(self, controle: Callable[[Reglages], None] | None) -> tuple[str, Reglages]:
         """Lit param.htm avant une écriture et soumet ses réglages à `controle`, qui lève
@@ -196,6 +208,7 @@ __all__ = [
     "EcritureNonConfirmee",
     "PageInattendue",
     "ReglageRefuse",
+    "ReponseEnErreur",
     "SolisartClient",
     "adresse_de_base",
 ]

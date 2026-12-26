@@ -55,6 +55,9 @@ SABOTAGES = [
     ("journée voisine écrasée", "analyse.py", "nouveaux[_champ_planning(zone, jour, octet)]", "nouveaux[_champ_planning(zone, (jour + 1) % JOURS, octet)]"),
     ("champ de planning absent accepté", "analyse.py", "    if manquants:\n", "    if False:\n"),
     ("option choisie ignorée", "analyse.py", "choisies[-1] if choisies else element.options[0][0]", "element.options[0][0]"),
+    ("mot de passe dans le détail d'une panne", "api.py", "{type(err).__name__} {err}", "{err!r}"),
+    ("réponse mal formée prise pour un silence", "api.py", "isinstance(err, (aiohttp.ClientResponseError, aiohttp.ClientPayloadError))", "False"),
+    ("silence pris pour une erreur HTTP", "api.py", "              else CarteInjoignable)", "              else ReponseEnErreur)"),
     ("redirection suivie", "api.py", "allow_redirects=False", "allow_redirects=True"),
     ("Referer absent", "api.py", '            "Referer": adresse,\n', ""),
 ]

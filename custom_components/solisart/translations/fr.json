@@ -37,6 +37,7 @@
     },
     "error": {
       "cannot_connect": "La carte de régulation ne répond pas à cette adresse.",
+      "http_error": "La carte de régulation répond, mais renvoie une erreur au lieu d'une de ses pages. Le journal de Home Assistant indique la page et l'erreur.",
       "invalid_auth": "Identifiant ou mot de passe refusé par la carte de régulation.",
       "not_solisart": "Cette adresse ne renvoie pas les pages d'une carte de régulation SolisArt."
     },
